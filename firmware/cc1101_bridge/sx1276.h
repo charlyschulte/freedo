@@ -46,6 +46,7 @@ static const uint8_t MODE_RX = 0x05;
 static const uint8_t MODE_LORA = 0x80;  // sleep takes the change of this bit, no other mode does
 
 static const uint8_t IRQ1_SYNC = 0x01;
+static const uint8_t IRQ1_PREAMBLE = 0x02;
 static const uint8_t IRQ1_PLL_LOCK = 0x10;
 static const uint8_t IRQ2_FIFO_EMPTY = 0x40;
 static const uint8_t IRQ2_FIFO_LEVEL = 0x20;
@@ -81,6 +82,13 @@ static const uint8_t RXCONFIG_AUTO = 0x1E;
 // Neither of them and no preamble: the receiver looks for the sync word at maximum gain.
 static const uint8_t RXCONFIG_FIXED = 0x00;
 static const uint8_t LNA_MAX = 0x23;  // maximum gain, boosted
+static const uint8_t RXCONFIG_RESTART = 0x40;  // restart the receiver, keep the PLL
+// The preamble detector also fires on noise and on the frames of other networks. The AFC and the
+// AGC then hold what they took from it, and the receiver waits for a sync word with nothing to
+// end the wait: it misses every frame until the next transmission or restart. A preamble with no
+// sync word after this many bytes is not the start of a frame, and the receiver restarts. A
+// frame needs 2 more bytes of preamble and 4 of sync word after the detector.
+static const uint8_t PREAMBLE_HOLD_BYTES = 16;
 
 enum : uint8_t { STATE_IDLE, STATE_RX, STATE_TX };
 
@@ -109,6 +117,8 @@ static int16_t popLeft;  // bytes of the frame that rxPop is in, 0 between frame
 static uint32_t goodStampLo;  // gdo0StampLo of the last frame with a good CRC
 static uint8_t rxRssi;
 static uint8_t rxFreqest;
+static uint32_t preambleUs;  // when unstickRx first saw a preamble without a sync word
+static bool preambleSeen;    // preambleUs is set
 
 static uint8_t txq[1 + MAX_TX_FRAME];
 static uint16_t txLen, txPos;
@@ -257,6 +267,7 @@ static void startRx() {
   write(REG_IRQ2, IRQ2_FIFO_OVERRUN);  // clears the FIFO too
   write(REG_FIFOTHRESH, 0x80 | RX_LEVEL);
   rxLeft = -1;
+  preambleSeen = false;
   write(REG_OPMODE, MODE_RX);
   state = STATE_RX;
 }
@@ -284,13 +295,42 @@ static uint8_t freqest() {
   return (uint8_t)(int8_t)constrain(units, -128, 127);
 }
 
+// Clear the flags of the frame that ended, so that the next look sees the next frame only.
+static void clearRxFlags() {
+  write(REG_IRQ1, IRQ1_PREAMBLE | IRQ1_SYNC);
+  preambleSeen = false;
+}
+
+// Restart a receiver that found a preamble and then no sync word for PREAMBLE_HOLD_BYTES. With
+// a fixed gain there is no preamble trigger, and a frame on its way in has its sync word.
+static void unstickRx() {
+  if (state != STATE_RX || rxLeft >= 0 || rxConfig != RXCONFIG_AUTO) return;
+  uint8_t irq1 = read(REG_IRQ1);
+  if ((irq1 & (IRQ1_PREAMBLE | IRQ1_SYNC)) != IRQ1_PREAMBLE) {
+    preambleSeen = false;
+    return;
+  }
+  uint32_t now = micros();
+  if (!preambleSeen) {
+    preambleSeen = true;
+    preambleUs = now;
+    return;
+  }
+  if (now - preambleUs < PREAMBLE_HOLD_BYTES * byteUs) return;
+  write(REG_RXCONFIG, rxConfig | RXCONFIG_RESTART);
+  clearRxFlags();
+}
+
 // Move received bytes from the chip to the queue. The CRC flag clears when the chip FIFO
 // runs empty, so the last byte stays in the chip until PayloadReady shows the end.
 static void rxPump() {
   if (state != STATE_RX) return;
   // DIO0 is PayloadReady and DIO1 is FifoLevel. Look over SPI only when there is something to fetch.
   if (!digitalRead(PIN_GDO0)) {
-    if (!digitalRead(PIN_GDO2)) return;
+    if (!digitalRead(PIN_GDO2)) {
+      unstickRx();
+      return;
+    }
     if (rxLeft >= 0 && (rxLeft <= RX_CHUNK || (int32_t)(micros() - rxDueUs) < 0)) return;
   }
   uint8_t irq = read(REG_IRQ2);
@@ -341,6 +381,7 @@ static void rxPump() {
   rxPush(crcOk ? CRC_OK_BIT : 0);
   rxPush(offset);
   rxLeft = -1;
+  clearRxFlags();
   settleRx();
 }
 
