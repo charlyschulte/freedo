@@ -3,10 +3,10 @@
 FROM alpine:3.24
 RUN apk add --no-cache jq curl
 ARG BUILD_ARCH=amd64
-ARG BUILD_VERSION=0.12.0-wifi.4
+ARG BUILD_VERSION=0.12.0-wifi.5
 RUN case "$BUILD_ARCH" in \
-      amd64) bin=freedo-amd64 sum=c32f12bc8f10e0666a170b038753855724e2b8110a0c4b30dcff736eb29c2b0c ;; \
-      aarch64) bin=freedo-arm64 sum=3cccfefdabf08ddd79074085ed4fdf31f780b5873a7f5ceafb01b0a7a68a7622 ;; \
+      amd64) bin=freedo-amd64 sum=de0ad0c788f6ed258d42757b79691a480282522ef99801e12e84276e556a1248 ;; \
+      aarch64) bin=freedo-arm64 sum=403d70c8fcd44cf97f5066607141fd559ba4c64a3a568459dc55e57ef56ee94e ;; \
       *) echo "no build for $BUILD_ARCH"; exit 1 ;; \
     esac \
  && curl -fsSL -o /usr/local/bin/freedo "https://github.com/charlyschulte/freedo/releases/download/v$BUILD_VERSION/$bin" \
