@@ -1,5 +1,5 @@
 name: freedo (Wi-Fi bridge)
-version: "0.12.0-wifi.1"
+version: "0.12.0-wifi.2"
 slug: freedo
 description: Local coordinator for tado 868 MHz heating devices
 url: https://github.com/charlyschulte/freedo
