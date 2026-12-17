@@ -1,0 +1,39 @@
+configuration:
+  serial_port:
+    name: Port série
+    description: >-
+      Le port série USB du pont radio ESP32. Laissez-le vide pour exécuter le
+      démon sans radio.
+  bridge_address:
+    name: Adresse du pont
+    description: >-
+      L'adresse d'un pont radio en Wi-Fi, par exemple 192.0.2.10. Elle remplace le port série.
+  bridge_key:
+    name: Clé du pont
+    description: >-
+      La clé de la liaison Wi-Fi, 64 chiffres hexadécimaux, telle que freedo-dev wifi l'affiche.
+  api_token:
+    name: Jeton d'API
+    description: >-
+      Le jeton Bearer de l'API HTTP. Si vous le laissez vide, l'application crée
+      un jeton et le conserve dans son dossier de données.
+  transmit:
+    name: Émission
+    description: >-
+      Envoie des trames par radio. Désactivé signifie dry-run. Éteignez la
+      passerelle commerciale avant d'activer cette option.
+  airtime_limit:
+    name: Limite d'airtime (alpha)
+    description: >-
+      Alpha, non vérifié sur une installation. Garde l'airtime horaire sous le
+      budget ETSI de 36 s. Le pont refuse
+      au-delà et la radio diffère une partie du trafic près de la limite, donc
+      une installation chargée est plus lente. Nécessite le firmware du pont
+      actuel. État et aide recherchée :
+      https://github.com/CappyT/freedo/issues/42. Désactivé par défaut.
+  radio_diagnostics:
+    name: Diagnostic radio
+    description: >-
+      Journalise les premiers octets, le RSSI, le LQI et le FREQEST de chaque
+      trame à CRC erroné que le pont reçoit dans un job CSL. Ajoute des lignes
+      au journal. Nécessite le firmware du pont actuel. Désactivé par défaut.
