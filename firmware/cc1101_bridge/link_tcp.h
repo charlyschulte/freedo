@@ -25,7 +25,6 @@ static const size_t TAG_LEN = 16;
 static const size_t RECORD_MAX = 5 + MAX_PAYLOAD;
 static const uint32_t HANDSHAKE_MS = 3000;
 static const uint32_t SEND_MS = 1000;
-static const uint32_t HOLD_MS = 12;       // longer than any frame up to 64 bytes
 static const uint32_t REJOIN_MS = 30000;  // the station gives up by itself after some failures
 
 struct Settings {
@@ -165,16 +164,8 @@ static void nonceOf(uint64_t counter, uint8_t *nonce) {
   for (uint8_t i = 0; i < 8; i++) nonce[11 - i] = (uint8_t)(counter >> (8 * i));
 }
 
-// A Wi-Fi transmission next to the receiver costs weak frames some bits. Let the frame on air
-// end first. The read races with the radio task, and a stale value only costs a short wait.
-static void holdForFrame() {
-  uint32_t start = millis();
-  while (rxAssembling() && millis() - start < HOLD_MS) vTaskDelay(1);
-}
-
 static void write(const uint8_t *p, size_t n) {
   static uint8_t out[2 + RECORD_MAX + TAG_LEN];
-  holdForFrame();
   while (authed && n > 0) {
     size_t chunk = n < RECORD_MAX ? n : RECORD_MAX;
     out[0] = (uint8_t)(chunk >> 8);
