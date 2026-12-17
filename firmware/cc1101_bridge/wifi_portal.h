@@ -41,7 +41,7 @@ button{margin-top:1.5rem}code{display:block;overflow-wrap:anywhere;background:#8
 <script>const $=i=>document.getElementById(i);
 fetch('/scan').then(r=>r.json()).then(l=>l.forEach(x=>{const o=document.createElement('option');o.value=x;$('n').append(o)})).catch(()=>{});
 async function poll(){try{const r=await(await fetch('/status')).json();
-$('m').textContent=r.ip?'Connected. Bridge address: '+r.ip:'Connecting. Check the password if this takes more than a minute.';
+$('m').textContent=r.ip?'Connected. Bridge address: '+r.ip:'Connecting. If this takes more than a minute, join the access point of the bridge again and check the password. Your router lists the bridge as freedo-bridge.';
 if(r.ip)return}catch(e){}setTimeout(poll,2000)}
 $('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='Saving';
 try{const r=await fetch('/save',{method:'POST',body:new URLSearchParams({s:$('s').value,p:$('p').value})});
@@ -62,9 +62,13 @@ static String jsonString(const String &s) {
 // scanList answers the last scan. The scan runs before the access point opens, because it
 // leaves the channel.
 static String scanList;
+// The channel of the strongest network, probably the one to join. The access point has to follow
+// the station to its channel, and a phone can leave at that moment.
+static int apChannel = 1;
 
 static void scan() {
   int n = WiFi.scanNetworks();
+  if (n > 0 && WiFi.channel(0) >= 1 && WiFi.channel(0) <= 13) apChannel = WiFi.channel(0);
   scanList = "[";
   for (int i = 0; i < n && i < 20; i++) {
     if (WiFi.SSID(i).isEmpty()) continue;
@@ -125,7 +129,7 @@ static void openAccessPoint() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect();  // a station that joins blocks the scan
   scan();
-  WiFi.softAP(name, pass, 1, 0, 1);  // one client: the page shows the key
+  WiFi.softAP(name, pass, apChannel, 0, 1);  // one client: the page shows the key
   dns.start(53, "*", WiFi.softAPIP());
   web.on("/", HTTP_GET, [] { web.send_P(200, "text/html", PAGE); });
   web.on("/scan", HTTP_GET, [] { web.send(200, "application/json", scanList); });
