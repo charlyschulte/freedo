@@ -353,9 +353,9 @@ connections from that address only and to treat the user as authenticated. The d
   under the add-on. Every other request from that address needs the token. [SECURITY.md](../SECURITY.md#home-assistant-ingress) lists
   the pairs and what a user can do with them.
 - The export and the import of the state, `POST /api/radio/calibrate`, `POST /api/bridge/firmware`,
-  `GET /api/bridge/firmware/image`, `POST /api/bridge/link` and
-  `PUT /api/install/devices/{ref}/interface_module` are not among them. They
-  are the 7 pairs of
+  `GET /api/bridge/firmware/image`, `POST /api/bridge/link`,
+  `PUT /api/install/devices/{ref}/interface_module` and the import from the tado cloud are
+  not among them. They are the 12 pairs of
   [`internal/daemon/ingress_admin_routes.json`](../internal/daemon/ingress_admin_routes.json): from the
   gateway address the daemon serves them without a token only to a Home Assistant administrator. It
   reads the user from `X-Remote-User-Id`, which the Supervisor sets, and asks Home Assistant through
@@ -367,7 +367,7 @@ connections from that address only and to treat the user as authenticated. The d
 - Every other source still needs the token: other apps, the host, the LAN, and the published port 18080.
 - The daemon compares the method and the exact path, and reads the address of the TCP connection. A
   header such as `X-Forwarded-For` or `X-Ingress-Path` has no effect. `X-Remote-User-Id` counts for the
-  7 administrator pairs only, and only on a connection from the gateway address.
+  12 administrator pairs only, and only on a connection from the gateway address.
 
 For the 66 pairs the daemon does not tell the Home Assistant users apart. Every user who can
 open the panel can use those calls, and the project accepts this. Home Assistant lets every user open an ingress session, so the

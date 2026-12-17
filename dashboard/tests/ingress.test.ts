@@ -175,7 +175,11 @@ const TOKEN_ONLY = [
 	'POST /api/bridge/firmware',
 	'GET /api/bridge/firmware/image',
 	'POST /api/bridge/link',
-	'PUT /api/install/devices/0201/interface_module'
+	'PUT /api/install/devices/0201/interface_module',
+	'POST /api/install/import/login',
+	'GET /api/install/import/login',
+	'POST /api/install/import/read',
+	'POST /api/install/import'
 ];
 
 /** The daemon matches a segment in braces against one non-empty segment. */

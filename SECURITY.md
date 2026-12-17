@@ -100,7 +100,9 @@ Assistant user can reach ingress, so these two routes are a class of their own, 
 forgets the receiver calibration and moves the radio register, and the routes that write the firmware of
 the radio bridge, read its image and move the add-on to another bridge (`POST /api/bridge/firmware`,
 `GET /api/bridge/firmware/image`, `POST /api/bridge/link`). The last one writes `bridge_address` and
-`bridge_key` into the options of the add-on itself, which the Supervisor allows every add-on. The daemon serves them without the token only when all of
+`bridge_key` into the options of the add-on itself, which the Supervisor allows every add-on. The import from the
+tado cloud (`/api/install/import`, `/api/install/import/login` and `/api/install/import/read`) is here too. It
+reads a tado account, whose access token stays in the memory of the daemon for at most 10 minutes. The daemon serves them without the token only when all of
 this holds:
 
 - the TCP connection comes from the gateway address `172.30.32.2`;

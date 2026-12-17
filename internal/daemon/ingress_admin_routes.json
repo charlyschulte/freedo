@@ -5,5 +5,10 @@
 	"POST /api/bridge/firmware",
 	"GET /api/bridge/firmware/image",
 	"POST /api/bridge/link",
-	"PUT /api/install/devices/{ref}/interface_module"
+	"PUT /api/install/devices/{ref}/interface_module",
+	"POST /api/install/import/login",
+	"GET /api/install/import/login",
+	"DELETE /api/install/import/login",
+	"POST /api/install/import/read",
+	"POST /api/install/import"
 ]
