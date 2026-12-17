@@ -430,6 +430,13 @@ driver asks for the PING banner at 230400 and then at 921600, and keeps the rate
 answers, so a bridge with old firmware keeps working. The daemon logs the banner and
 the rate at start, and warns when the rate is 921600.
 
+A firmware that answers at neither rate gets a hard reset, as in esptool: the host releases
+DTR, asserts RTS for 100 ms and asks again. On the auto-reset circuit of the DevKit, RTS alone
+pulls EN low and a released DTR keeps IO0 high, so the ESP32 boots its application and not
+the ROM loader. The open itself does not always reset the ESP32: the kernel raises DTR and
+RTS in one request. The daemon adds `after a hard reset through RTS` to the banner line. The
+reset does not reach the USB adapter: an adapter that hangs needs a replug.
+
 The reason is a loss of bytes. A CH340 adapter on a USB 2.0 full-speed bus, shared with
 another full-speed device, lost bytes of replies of about 80 to 120 bytes at 921600
 baud. The board has no flow control line, and the CH340 datasheet advises flow control
@@ -547,8 +554,9 @@ VERSION `0x04` or `0x14` for a live CC1101 and `0x12` for an SX1276.
 ## SX1276 boards
 
 The same image runs on a LILYGO LoRa32 with an SX1276 (868 MHz). At start the firmware looks for a
-CC1101 on the wiring below, and then for an SX1276 on the pins of that board. A CC1101 bridge runs
-the same code as before.
+CC1101 on the wiring below, three times, and then for an SX1276 on the pins of that board. It takes
+the board for an SX1276 only when the version reads right twice and a register keeps a value that the
+reset then clears. A CC1101 bridge runs the same radio code as before.
 
 `sx1276.h` answers the CC1101 SPI protocol: the host writes its CC1101 register set, and the
 backend derives the SX1276 settings from it. What differs:
@@ -556,7 +564,9 @@ backend derives the SX1276 settings from it. What differs:
 - The SX1276 has no clear channel assessment in hardware. The backend checks the RSSI and the sync
   word before an STX from RX.
 - FREQEST is the AFC value of the preamble. FSCTRL0 counts from `0x34`, the value an uncalibrated
-  host starts from, because the crystal of these boards is close to nominal.
+  host starts from, because the crystal of these boards is close to nominal. A calibration that was
+  stored with another board does not fit: measure again after a change of the board, see
+  [Radio calibration](../../docs/OPERATION.md#radio-calibration).
 - LQI is always 0. The SX1276 has none.
 
 Status: tested on one board. The receive path ran against a live plant, with frames of up to 114
@@ -580,15 +590,19 @@ when a pair window opens. The settings are in the flash of the ESP32 in clear te
 
 ### Setup page
 
-A bridge with no network opens an access point 15 seconds after its start, when no USB host spoke.
-Join `freedo-bridge-xxxx` with the password `freedo-setup` and open `http://192.168.4.1`. The page
-stores the network and shows the new key once, and then the address. The password is public, so do
-the setup with nobody else in range, or over USB.
+The bridge can also take the network from a phone. Its access point is off until you ask for it:
+run `freedo-dev wifi -p /dev/ttyUSB0 --setup`, or hold the BOOT button (GPIO0) of the running bridge
+for 3 to 10 seconds and release it. The button does nothing while a USB host uses the bridge, and
+BOOT held during a reset starts the ROM loader instead.
 
-A bridge that does not reach its stored network for 3 minutes after a start opens the access point
-too. Its password is then the first 16 digits of the key, and the key stays the same. The access
-point closes after 10 minutes, 2 minutes after the bridge is on the network, or at the first
-request over USB. A power cycle opens it again.
+Join `freedo-bridge-xxxx` with the password `freedo-setup` and open `http://192.168.4.1`. The page
+stores the network and shows the new key once. The access point then moves to the channel of the
+network, and a phone can lose it before the page shows the address. The router lists the bridge as
+`freedo-bridge`. The password is public, so do the setup with nobody else in range, or over USB.
+
+On a bridge that has a key, the password is the first 16 digits of that key, and the key stays the
+same. The access point closes after 10 minutes, or 2 minutes after the bridge is on the network. A
+power cycle closes it too.
 
 ### Operation
 
@@ -598,8 +612,10 @@ the link off. A flash of the merged image erases the settings, and the applicati
 keeps them.
 
 Status: tested with one board on one home network, over an SX1276 radio. A PING took 5 to 7 ms
-(median) and at most 100 ms, against 3 ms over USB. Fewer weak frames arrived with Wi-Fi on. Use
-USB when a device is hard to hear.
+(median) and at most 130 ms, against 3 ms over USB. Wi-Fi traffic costs weak frames on that board:
+below -80 dBm about a quarter of the frames had a bad CRC, against 4 % with Wi-Fi idle, and a lower
+Wi-Fi transmit power changed nothing. Strong frames showed no difference. Put the bridge near the
+devices, or use USB when a device is hard to hear.
 
 ## Wiring
 

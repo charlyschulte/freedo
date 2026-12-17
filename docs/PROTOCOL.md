@@ -648,9 +648,18 @@ thermostat does not detect the module. The registry of ids is the nRF52 table at
   table makes the flasher erase and write pages from a buffer it did not fill. The
   ROM bootloader stays, so a valid id repairs it. An id that the flashed overlay
   does not know starts no module. No code changes `015d` after a bus error.
-- An absent record makes the flasher use 200, and the nRF52 manager reads `7fff`
-  and starts no module. A stored 0 is the hardware default on the nRF52 (200 for
-  hardware type 0x0d, else 1) and 200 on the STM32.
+- An absent record makes the flasher use 200 (0x30ac0). The nRF52 manager reads
+  `7fff` (0xfb82) and starts no module (0xfd70), so nothing drives the relay
+  again and it keeps its last state. The STM32 link starts: 0x1b77c answers 1 for
+  `7fff`. The `hvac/codes` report leaves the tag out. A stored 0 is the hardware
+  default on the nRF52 (0xfd50, 0x12ee4: 200 for hardware type 0x0d, else 1) and
+  200 on the STM32. The hardware type is attribute `000a`, byte 0x6a of the
+  factory page at 0x7f000. The analysed thermostat holds type 2. Type 0x0d skips
+  the flasher and the STM32 link at boot.
+- After the wipe of a `d/config` 2.05, the default builder runs only when the body
+  has no `015c` or every `015e` zone id is 0 (0x1e5be to 0x1e61a). The boot path
+  (0xea64) runs it only when `015c` is absent. A body with `015c` and one `015e`
+  record of a nonzero zone therefore leaves `015d` absent.
 - The commercial bridge has no code that reads or writes `015d`. The cloud builds
   the document: every captured thermostat document carries 71.
 
@@ -668,8 +677,8 @@ The ids and what they select:
 | 100, 110, 111, 123 | `bsb` | BSB drivers |
 | 31, 32 | `scom` | SCOM drivers |
 | 3, 10, 11, 12, 30, 40, 42, 60, 61 | `analog` | Vaillant analog PWM drivers |
-| 1, 5, 6, 7, 9 | `relay` | the nRF52 relay module (0x5bd78), no STM32 bus driver |
-| 0, 200 | `none` | no module: the eBUS A image with null functions (200 pulses the relay off five times, 0x5bd9c). freedo refuses 0 and 200 in the PUT |
+| 1, 5, 6, 7, 9 | `relay` | the nRF52 relay module (0x5bd78), no STM32 bus driver. The relay switches at each change of the heat demand across 5 % (0xa944: on 0xa6b0, off 0xa8b4) |
+| 0, 200 | `none` | no STM32 bus driver: the eBUS A image with null functions. 0 is the hardware default (see above). 200 (record 0x5bd9c) drives the relay into its heat demand state five times when the module starts (0xab48, 0xab0c), and never again. freedo refuses 0 and 200 in the PUT |
 | 202 | `stub` | two functions that return 1, no bus |
 
 freedo holds the same table in `tado/interface_module.go`. It refuses 0, 112,
@@ -691,6 +700,17 @@ An operator sets or changes the id with
 id. The new document carries the id under a new ETag, with the re-read trigger.
 The thermostat reads it, raises `016d` and reflashes. It needs no reboot.
 `TestThermostatKeepsItsModuleAgainstAReport` covers the report.
+
+On a plant with `no_boiler` on, the same `PUT` with `"module": null` clears the id. freedo
+then serves a document without `015d` under a new ETag, with the re-read trigger. The 2.05
+wipes the store, so the thermostat holds no id: it starts no module, and its relay is not
+driven again. A thermostat on a plant without a boiler ran in this state on air. freedo
+refuses the clear for a thermostat in no zone: its document has no `015e` record of a nonzero
+zone, so the default builder would write 0 back, and 0 is the relay on hardware type 2. While
+the id is cleared, freedo learns no reported id: it logs `interface-module-warning` and queues
+the re-read trigger, at most once in 10 minutes. The database stores a cleared id as 0, which
+is never a held id. The id 200 does not replace the clear: it leaves the relay in its heat
+demand state. `TestClearedModuleServesTheDocumentWithout015d` covers the document.
 
 The thermostat gates every uplink after `d/config` on a `2.05` or `2.03` of it.
 The report pump (0xe6dc) skips the rest of the cycle while 0x1e6dc reports the
@@ -1964,8 +1984,9 @@ Member order changes the bytes, so the installation store must keep it.
 | 6380 | `zone_refresh_ivl_sec` | uint16 | 900 seconds, the open window report timer |
 
 A heating zone with no circuit gets a document without `6060` and without the heat source
-among the `8000` members. No device has run this document. The install check states that such
-a zone falls back to circuit 9, whose demand nobody publishes.
+among the `8000` members. Valves and a wireless sensor run this document on air. With `no_boiler`
+off, the install check states that such a zone falls back to circuit 9, whose demand nobody
+publishes.
 
 Every URI tag holds the ASCII form `coap://[<ipv6>]/z/<resource>` of one
 member endpoint. The 0x8xxx tags are indexed containers: one TLV per member,

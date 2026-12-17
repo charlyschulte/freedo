@@ -13,8 +13,8 @@ export const api = createClient({
  */
 export const calibrateAgain = () => recalibrate({ token: () => auth.token });
 
-/** Sets the interface module id of a wall thermostat. A refusal stays with the caller, like calibrateAgain. */
-export const setModule = (ref: string, module: number, current?: number) =>
+/** Sets the interface module id of a wall thermostat, or clears it with null. A refusal stays with the caller, like calibrateAgain. */
+export const setModule = (ref: string, module: number | null, current?: number) =>
 	setInterfaceModule(ref, module, { token: () => auth.token }, current);
 
 /** Updates the firmware of the radio bridge. A refusal stays with the caller, like calibrateAgain. */

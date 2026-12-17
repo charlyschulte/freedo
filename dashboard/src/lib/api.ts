@@ -303,7 +303,7 @@ export function updateBridge(options: ClientOptions = {}): Promise<BridgeFirmwar
  */
 export function setInterfaceModule(
 	ref: string,
-	module: number,
+	module: number | null,
 	options: ClientOptions = {},
 	current?: number
 ): Promise<InterfaceModuleState> {
