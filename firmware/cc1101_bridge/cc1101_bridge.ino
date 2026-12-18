@@ -761,6 +761,9 @@ static void IRAM_ATTR gdo2Isr() {
 }
 
 #include "sx1276.h"
+#ifdef CORE_BENCH
+#include "core_bench.h"
+#endif
 
 static uint32_t rxAssembleTickMs() {
   return sx1276::active ? RX_ASSEMBLE_TICK_SX_MS : RX_ASSEMBLE_TICK_MS;
@@ -3215,5 +3218,12 @@ void setup() {
 
 void loop() {
   portal::pollButton();
+#ifdef CORE_BENCH
+  static bool benchDone = false;
+  if (!benchDone && millis() > 15000) {
+    benchDone = true;
+    core_bench::run();
+  }
+#endif
   vTaskDelay(pdMS_TO_TICKS(100));
 }
