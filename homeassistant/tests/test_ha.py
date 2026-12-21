@@ -4614,7 +4614,7 @@ class FakeCloud:
     async def snapshot(self, home):
         return {
             "timezone": "Europe/Rome",
-            "zones": [{"id": 8, "name": "Attic"}, {"id": 9, "name": "Living"}],
+            "zones": [{"id": 8, "name": "Attic"}, {"id": 9, "name": "Lounge"}],
         }
 
 
@@ -4651,7 +4651,7 @@ async def test_cloud_import_previews_and_writes_the_chosen_rooms(hass, client):
         result = await configure(result["flow_id"], {})
         assert result["step_id"] == "cloud_rooms"
         assert "| Attic | - | 18 - 21.5 °C |" in result["description_placeholders"]["rooms"]
-        assert "| Living | Living | - |" in result["description_placeholders"]["rooms"]
+        assert "| Lounge | Living | - |" in result["description_placeholders"]["rooms"]
         assert result["data_schema"]({}) == {"room": ["8"]}
         result = await configure(result["flow_id"], {"room": []})
         assert result["errors"] == {"room": "cloud_choose"}

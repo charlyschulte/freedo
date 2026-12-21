@@ -185,6 +185,13 @@ func planCloudImport(in *tado.Install, s cloudSnapshot) (cloudImportPlan, error)
 			return plan, badf("%s: %q and %q are the same zone %d", at, other, z.name, z.number)
 		}
 		taken[z.number] = z.name
+		if !z.create { // a declared zone keeps its name
+			d, err := in.ZoneByNumber(z.number)
+			if err != nil {
+				return plan, err
+			}
+			z.name = d.Name
+		}
 		if err := z.settings(at, c); err != nil {
 			return plan, err
 		}

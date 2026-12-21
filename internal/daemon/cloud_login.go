@@ -265,9 +265,12 @@ func (l *cloudLogin) ask(ctx context.Context, s *cloudSession) (string, []cloudH
 	defer cancel()
 	none := []cloudHomeRef{}
 	l.mu.Lock()
-	deviceCode, token := s.deviceCode, s.token
+	open, deviceCode, token := l.now == s, s.deviceCode, s.token
 	s.asked = time.Now()
 	l.mu.Unlock()
+	if !open { // it ended since the caller looked
+		return "none", none, nil
+	}
 	defer func() {
 		l.mu.Lock()
 		s.asking = false

@@ -407,11 +407,14 @@ class FreedoOptionsFlow(OptionsFlowWithReload):
             errors[CONF_ROOM] = "cloud_choose"
         data = self._loaded_data()
         rows, options, new = [], [], []
+        # The preview has the name that the room keeps in freedo.
+        names = {z["id"]: z["name"] for z in self._snapshot["zones"]}
         for zone in self._preview["zones"]:
             declared = data.zones.get(zone["number"]) if data is not None else None
             target = declared.name if declared is not None and not zone["create"] else "-"
-            rows.append(f"| {_cell(zone['name'])} | {_cell(target)} | {_week(zone['programs'])} |")
-            options.append(selector.SelectOptionDict(value=str(zone["id"]), label=zone["name"]))
+            name = names[zone["id"]]
+            rows.append(f"| {_cell(name)} | {_cell(target)} | {_week(zone['programs'])} |")
+            options.append(selector.SelectOptionDict(value=str(zone["id"]), label=name))
             if zone["create"]:
                 new.append(str(zone["id"]))
         schema = vol.Schema(

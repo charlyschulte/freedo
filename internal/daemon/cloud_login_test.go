@@ -252,3 +252,15 @@ func TestCloudLoginEndsDuringRead(t *testing.T) {
 		t.Errorf("read = %d, want 409", code)
 	}
 }
+
+// A login that ends right before its question sends nothing to the cloud.
+func TestCloudAskAfterTheEnd(t *testing.T) {
+	c := newFakeCloud(t)
+	c.token = func() (int, map[string]any) { t.Error("the cloud was asked"); return 400, nil }
+	var l cloudLogin
+	s := l.begin(time.Minute)
+	l.drop(s)
+	if state, homes, err := l.ask(t.Context(), s); state != "none" || len(homes) != 0 || err != nil {
+		t.Errorf("ask = %s %v %v", state, homes, err)
+	}
+}

@@ -154,8 +154,14 @@ func TestCloudImportByNumber(t *testing.T) {
 	}
 	home := map[string]any{"zones": []map[string]any{{"id": 7, "number": 5, "name": "Lounge", "type": "HEATING", "away_temperature_c": 15,
 		"blocks": []map[string]any{cloudBlock("MONDAY_TO_SUNDAY", "00:00", 19)}}}}
-	if code, out := a.call(http.MethodPost, "/api/install/import", home); code != http.StatusOK {
-		t.Fatalf("import: %d %v", code, out)
+	for _, path := range []string{"/api/install/import/preview", "/api/install/import"} {
+		code, out := a.call(http.MethodPost, path, home)
+		if code != http.StatusOK {
+			t.Fatalf("%s: %d %v", path, code, out)
+		}
+		if z := out["zones"].([]any)[0].(map[string]any); z["name"] != "study" || z["id"] != 7.0 {
+			t.Errorf("%s: zone = %v, want the name that freedo keeps", path, z)
+		}
 	}
 	in := a.d.inst.Load()
 	if z, _ := in.ZoneByNumber(5); len(in.Zones) != 2 || z.Name != "study" || !reflect.DeepEqual(in.Options.AwayTemperatures, map[int]float64{5: 15}) {

@@ -406,7 +406,8 @@ dashboard lets the daemon read the cloud: see [Cloud login](#cloud-login).
 - The limits of the [zone options](#zone-options) and of the [weekly schedule](#weekly-schedule) apply.
   One transaction writes everything, so one bad value refuses the whole snapshot with `400` and nothing is
   written. The preview makes the same checks.
-- The answer lists for each room `number`, `create`, `settings`, `programs` and `skipped`.
+- The answer lists for each room `number`, `name`, `create`, `settings`, `programs` and `skipped`. `name` is the
+  name in freedo after the import: a declared zone keeps its own.
 
 A new zone has no member. It keeps its program, and a device that joins the zone receives it.
 
